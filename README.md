@@ -65,8 +65,8 @@ Keep yt-dlp current (`yt-dlp -U`, `pipx upgrade yt-dlp`, or `winget upgrade yt-d
 ## Install
 
 ```sh
-git clone https://github.com/mikew0w/otoy-play.git
-cd otoy-play
+git clone https://github.com/mikew0w/otoy-play-cli.git
+cd otoy-play-cli
 python -m venv .venv
 # Windows:      .venv\Scripts\activate
 # macOS/Linux:  source .venv/bin/activate
@@ -146,7 +146,7 @@ Useful details:
 ## Where things live
 
 ```
-otoy-play/
+otoy-play-cli/
   src/otoy/            the tool             ← committed
   tests/               synthetic-media tests← committed
   otoy.example.toml    config template      ← committed
@@ -162,7 +162,7 @@ otoy-play/
 
 ## Contributing
 
-Run the tests with `pip install -e ".[dev]"` and `python -m pytest`. They generate their own test videos with ffmpeg, so no downloads are needed. Please don't commit media, generated art, real playlist URLs or video IDs, or credentials. The `.gitignore` covers the usual paths, but check `git status` before you commit.
+Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, tests, and the repo hygiene rules: no media, real playlist URLs or video IDs, or credentials in commits. To report a security issue, see [SECURITY.md](SECURITY.md).
 
 ## License
 

@@ -4,13 +4,13 @@ CLI that turns a video playlist into a Yoto MYO playlist: yt-dlp download -> mp3
 
 ## Repo hygiene (the guardrail that matters most)
 
-This repo is public-facing and wraps tools with murky terms-of-service standing, so the committed tree holds **code and docs only**:
+This repo is public-facing and wraps tools whose use depends on each source site's terms, so the committed tree holds **code and docs only**:
 
 - Media, frames, generated art, yt-dlp metadata, and upload state live under `work/` (git-ignored). Keep every new output there.
 - Secrets live outside the repo: OAuth tokens in `config.user_state_dir()`, personal settings in `otoy.toml` (git-ignored; `otoy.example.toml` is the committed template). New settings go in both the example file and `config.py`.
 - Tests generate their own media with ffmpeg `lavfi` sources (`tests/conftest.py`). Example URLs use `example.invalid`. Real channel names, video IDs, and playlist URLs stay out of code, tests, docs, and commit messages.
 - `RESPONSIBLE_AI.md` promises that the tool uses no ML or AI services and contacts only the source site and the Yoto API. Any change that adds a model, a network call to a new service, or telemetry must update that notice in the same change.
-- Before any commit, check `git status` for anything outside `src/`, `tests/`, and top-level docs and config templates.
+- Before any commit, check `git status` for anything outside `src/`, `tests/`, `.github/`, and top-level docs and config templates.
 
 ## Yoto API
 
