@@ -1,0 +1,45 @@
+# --- Downloaded media and everything derived from it ---------------------
+# Nothing pulled from a video site (audio, video, frames, generated art,
+# yt-dlp metadata) is ever committed. It all lives under work/.
+work/
+*.mp3
+*.m4a
+*.opus
+*.ogg
+*.wav
+*.flac
+*.mp4
+*.mkv
+*.webm
+*.mov
+*.part
+*.ytdl
+*.info.json
+
+# --- Personal settings and credentials ----------------------------------
+# otoy.toml holds your tool paths and Yoto client id; tokens live outside the
+# repo entirely (see README), but guard against stray copies anyway.
+otoy.toml
+.env
+.env.*
+tokens.json
+yoto-state.json
+cookies*.txt
+
+# --- Python --------------------------------------------------------------
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# --- Editors / OS --------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code per-user settings (the shared .claude/settings.json is fine)
+.claude/settings.local.json

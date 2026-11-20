@@ -1,0 +1,18 @@
+# Copy to otoy.toml (git-ignored) and edit. Every value is optional.
+# Environment variables override this file: OTOY_YT_DLP, OTOY_FFMPEG,
+# OTOY_FFPROBE, OTOY_WORK_DIR, OTOY_YOTO_CLIENT_ID.
+
+[tools]
+# Paths to external tools. Bare names are looked up on PATH.
+yt_dlp = "yt-dlp"            # e.g. "C:/Program Files/ytdl/yt-dlp.exe"
+ffmpeg = "ffmpeg"
+ffprobe = "ffprobe"
+
+[download]
+work_dir = "work"            # where projects (media + generated art) are stored
+max_height = 480             # video resolution used for picking art frames
+
+[yoto]
+# Public client id from https://dashboard.yoto.dev/ with redirect URL
+# http://127.0.0.1:8787/callback registered.
+client_id = ""

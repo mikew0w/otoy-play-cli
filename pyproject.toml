@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]  # for SPDX `license` strings
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "otoy-play"
+version = "0.1.0"
+description = "Turn your own video playlists into Yoto MYO playlists with generated cover art and 16x16 pixel-art icons."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    "pillow>=10",
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+otoy = "otoy.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
