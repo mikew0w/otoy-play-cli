@@ -36,7 +36,7 @@ def publish(project: Project, cfg: Config, *, title: str | None = None, dry_run:
     for i, track in enumerate(manifest.tracks, 1):
         audio = project.path(track.audio)
         if not audio or not audio.exists():
-            raise SystemExit(f"Missing audio for {track.title!r}. Re-run `otoy fetch`.")
+            raise SystemExit(f"Missing audio for {track.title!r}. Re-run `otoy fetch` or `otoy import`.")
         _cached(project, state, "audio", track.id, audio,
                 lambda p, sha: client.upload_audio(p, sha), f"[{i}/{n}] audio: {track.title}")
         icon = project.path(track.icon)

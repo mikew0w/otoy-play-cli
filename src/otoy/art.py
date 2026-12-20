@@ -1,5 +1,8 @@
 """Art step: a portrait card cover for the playlist and a 16x16 pixel-art icon per track.
 
+Source pictures are stills mined from each track's video or, for tracks made by
+`otoy import`, the track's own image.
+
 Cover: https://yoto.dev/myo/uploading-cover-images.md (uploaded with autoconvert,
 so exact size is not critical; we render at card proportions).
 Icons: https://yoto.dev/icons/uploading-animated-gifs.md (must be exactly 16x16,
@@ -21,31 +24,40 @@ from otoy.preview import write_preview
 from otoy.project import Project
 
 COVER_SIZE = (638, 1011)  # MYO card proportions (credit-card ratio, portrait)
-COVER_STYLES = ("collage", "single", "crop")
+COVER_STYLES = ("collage", "single", "crop", "grid")  # grid: one tile per track
 ICON_SIZE = 16
 _ICON_OVERSAMPLE = 4  # icons are drawn at 64x64, then reduced to 16x16
 ICON_MODES = ("slideshow", "still")
 COVER_CANDIDATES = 6
+# Designed tiles usually carry a frame or margin; cropping in gives the subject more of the 16 pixels.
+IMAGE_ICON_ZOOM = 0.85
 
 
-def make_art(project: Project, cfg: Config, *, cover_style: str = "collage",
+def make_art(project: Project, cfg: Config, *, cover_style: str | None = None,
              cover_image: Path | None = None, icon_mode: str = "slideshow",
              icon_frames: int = 4, icon_colors: int = 16, icon_ms: int = 1200,
-             frames_per_video: int = 24) -> None:
+             frames_per_video: int = 24, icon_zoom: float | None = None) -> None:
     manifest = project.load()
     pool: list[Frame] = []
     by_track: dict[str, list[Frame]] = {}
     for track in manifest.tracks:
         video = project.path(track.video)
-        if not video or not video.exists():
-            print(f"no video for {track.title!r}; it will get no icon")
+        image = project.path(track.image)
+        if video and video.exists():
+            print(f"scanning frames: {track.title}")
+            paths = framelib.extract(cfg, video, project.frames_dir / track.id, track.duration, frames_per_video)
+        elif image and image.exists():
+            paths = [image]
+        else:
+            print(f"no video or image for {track.title!r}; it will get no icon")
             continue
-        print(f"scanning frames: {track.title}")
-        paths = framelib.extract(cfg, video, project.frames_dir / track.id, track.duration, frames_per_video)
         found = [framelib.measure(Frame(p, track.id, i)) for i, p in enumerate(paths)]
         by_track[track.id] = found
         pool += found
     framelib.score(pool)
+    if cover_style is None:
+        # Imported image tiles are made to be seen whole; video frames suit a collage.
+        cover_style = "collage" if any(t.video for t in manifest.tracks) else "grid"
 
     project.art_dir.mkdir(parents=True, exist_ok=True)
     best = framelib.distinct(pool)
@@ -53,6 +65,10 @@ def make_art(project: Project, cfg: Config, *, cover_style: str = "collage",
 
     if cover_image:
         cover_src = [framelib.load(cover_image)]
+    elif cover_style == "grid":
+        # Each track's best picture, in playlist order.
+        cover_src = [max(by_track[t.id], key=lambda f: f.score).image()
+                     for t in manifest.tracks if by_track.get(t.id)]
     else:
         cover_src = [f.image() for f in pick_cover_frames(best, 3 if cover_style == "collage" else 1)]
     if cover_src:
@@ -71,7 +87,8 @@ def make_art(project: Project, cfg: Config, *, cover_style: str = "collage",
             continue
         count = icon_frames if icon_mode == "slideshow" else 1
         picks = sorted(candidates[:count], key=lambda f: f.order)
-        tiles = render_icon([f.image() for f in picks], icon_colors)
+        zoom = icon_zoom or (IMAGE_ICON_ZOOM if not track.video and track.image else 1.0)
+        tiles = render_icon([f.image() for f in picks], icon_colors, zoom)
         path = icon_dir / f"{track.id}.{'gif' if len(tiles) > 1 else 'png'}"
         save_icon(tiles, path, icon_ms)
         track.icon = project.rel(path)
@@ -148,6 +165,8 @@ def fit(img: Image.Image, size: tuple[int, int], zoom: float = 1.0) -> Image.Ima
 
 def render_cover(images: list[Image.Image], style: str) -> Image.Image:
     W, H = COVER_SIZE
+    if style == "grid" and len(images) >= 2:
+        return render_grid(images)
     if style == "collage" and len(images) >= 2:
         gap = 6
         slot = (W, (H - gap * (len(images) - 1)) // len(images))
@@ -170,6 +189,37 @@ def render_cover(images: list[Image.Image], style: str) -> Image.Image:
     return bg
 
 
+def render_grid(images: list[Image.Image], gap: int = 10) -> Image.Image:
+    """Square tiles in the grid shape that makes them largest, centred on a dark backdrop."""
+    W, H = COVER_SIZE
+    n = len(images)
+
+    def tile_size(cols: int) -> int:
+        rows = -(-n // cols)
+        return min((W - gap * (cols + 1)) // cols, (H - gap * (rows + 1)) // rows)
+
+    cols = max(range(1, n + 1), key=tile_size)
+    rows, size = -(-n // cols), tile_size(cols)
+    canvas = Image.new("RGB", COVER_SIZE, dominant_dark(_strip(images)))
+    top = (H - rows * size - (rows - 1) * gap) // 2
+    for r in range(rows):
+        row = images[r * cols:(r + 1) * cols]
+        # A short last row is centred rather than left-aligned.
+        left = (W - len(row) * size - (len(row) - 1) * gap) // 2
+        for c, img in enumerate(row):
+            tile = ImageOps.fit(img, (size, size), Image.Resampling.LANCZOS)
+            canvas.paste(tile, (left + c * (size + gap), top + r * (size + gap)))
+    return canvas
+
+
+def _strip(images: list[Image.Image]) -> Image.Image:
+    """All images side by side at a small size, for whole-set colour statistics."""
+    strip = Image.new("RGB", (32 * len(images), 32))
+    for i, img in enumerate(images):
+        strip.paste(ImageOps.fit(img, (32, 32), Image.Resampling.BOX), (32 * i, 0))
+    return strip
+
+
 def dominant_dark(img: Image.Image) -> tuple[int, int, int]:
     r, g, b = ImageOps.fit(img, (1, 1), Image.Resampling.BOX).getpixel((0, 0))
     return r // 4, g // 4, b // 4
@@ -177,7 +227,7 @@ def dominant_dark(img: Image.Image) -> tuple[int, int, int]:
 
 # --- Icons ----------------------------------------------------------------
 
-def render_icon(images: list[Image.Image], colors: int = 16) -> list[Image.Image]:
+def render_icon(images: list[Image.Image], colors: int = 16, zoom: float = 1.0) -> list[Image.Image]:
     """16x16 tiles sharing one limited palette, so animation frames don't flicker.
 
     Tiles are quantized at 4x size and then shrunk by majority vote per 4x4 block,
@@ -186,7 +236,7 @@ def render_icon(images: list[Image.Image], colors: int = 16) -> list[Image.Image
     big = ICON_SIZE * _ICON_OVERSAMPLE
     tiles = []
     for img in images:
-        tile = fit(img, (big, big))
+        tile = fit(img, (big, big), zoom)
         tile = ImageEnhance.Color(tile).enhance(1.4)
         tile = ImageEnhance.Contrast(tile).enhance(1.15)
         # Gently lift shadows: dark pixels read as "off" on the player's LED display.
@@ -212,7 +262,8 @@ def _majority_downscale(tile: Image.Image) -> Image.Image:
 
 def save_icon(tiles: list[Image.Image], path: Path, frame_ms: int) -> None:
     if len(tiles) == 1:
-        tiles[0].save(path)
+        # Yoto rejects palette PNGs: "PNG Image must be in 24-bit RGBA colour format."
+        tiles[0].convert("RGBA").save(path)
     else:
         tiles[0].save(path, save_all=True, append_images=tiles[1:], duration=frame_ms,
                       loop=0, disposal=2, optimize=False)

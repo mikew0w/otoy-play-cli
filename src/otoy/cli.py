@@ -1,4 +1,4 @@
-"""Command line: otoy {doctor,fetch,art,publish,run,login,logout}."""
+"""Command line: otoy {doctor,fetch,import,art,publish,run,login,logout}."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from otoy import config
 from otoy.art import COVER_STYLES, ICON_MODES, make_art
-from otoy.project import Project, name_from_url
+from otoy.project import Project, _slug, name_from_url
 
 USAGE_NOTE = """\
 Only use this with media you have the right to download and copy, and check the
@@ -28,7 +28,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     args.extra = extra
     cfg = config.load()
-    return args.func(args, cfg) or 0
+    result = args.func(args, cfg)
+    # Only an int is an exit status; some commands return their Project for `run` to chain.
+    return result if isinstance(result, int) else 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -45,7 +47,8 @@ def build_parser() -> argparse.ArgumentParser:
         s.add_argument("--items", help="yt-dlp --playlist-items, e.g. 1-5,8")
 
     def art_args(s):
-        s.add_argument("--cover-style", choices=COVER_STYLES, default="collage")
+        s.add_argument("--cover-style", choices=COVER_STYLES,
+                       help="default: collage for videos, grid (one tile per track) for imported images")
         s.add_argument("--cover-image", type=Path, help="use this image for the cover instead of picking frames")
         s.add_argument("--icon-mode", choices=ICON_MODES, default="slideshow",
                        help="slideshow: animated GIF of a few frames; still: one PNG")
@@ -53,10 +56,19 @@ def build_parser() -> argparse.ArgumentParser:
         s.add_argument("--icon-colors", type=int, default=16, help="palette size for icons")
         s.add_argument("--icon-ms", type=int, default=1200, help="ms per icon animation frame")
         s.add_argument("--frames-per-video", type=int, default=24, help="stills sampled per video")
+        s.add_argument("--icon-zoom", type=float,
+                       help="crop icons in to this share of the picture (default: 1 for video, 0.85 for imported images)")
 
     s = sub.add_parser("fetch", help="download videos and extract mp3s (extra yt-dlp args after --)")
     fetch_args(s)
     s.set_defaults(func=cmd_fetch)
+
+    s = sub.add_parser("import", help="make a project from a folder of audio files (and one image per track)")
+    s.add_argument("folder", type=Path, help="folder of audio files, e.g. 1.intro.wav, 2.theme.wav")
+    s.add_argument("--images", type=Path,
+                   help="folder of track images, paired by leading number (default: the audio folder)")
+    s.add_argument("--name", help="project folder name under the work dir (default: the folder's name)")
+    s.set_defaults(func=cmd_import)
 
     s = sub.add_parser("art", help="generate cover image and track icons")
     s.add_argument("project", help="project folder or name")
@@ -95,11 +107,24 @@ def cmd_fetch(args, cfg) -> Project:
     return project
 
 
+def cmd_import(args, cfg) -> Project:
+    from otoy.local import import_folder
+
+    project = Project(cfg.work_dir / (args.name or _slug(args.folder.resolve().name)))
+    manifest = import_folder(args.folder, project, cfg, image_dir=args.images)
+    print(f"\n{len(manifest.tracks)} tracks in {project.root}")
+    for i, t in enumerate(manifest.tracks, 1):
+        print(f"  {i:02d}  {t.title}" + ("" if t.image else "  (no image)"))
+    print(f"Titles can be edited in manifest.json. Next: otoy art {project.root.name}")
+    return project
+
+
 def cmd_art(args, cfg, project: Project | None = None) -> None:
     project = project or Project.resolve(args.project, cfg.work_dir)
     make_art(project, cfg, cover_style=args.cover_style, cover_image=args.cover_image,
              icon_mode=args.icon_mode, icon_frames=args.icon_frames, icon_colors=args.icon_colors,
-             icon_ms=args.icon_ms, frames_per_video=args.frames_per_video)
+             icon_ms=args.icon_ms, frames_per_video=args.frames_per_video,
+             icon_zoom=args.icon_zoom)
 
 
 def cmd_publish(args, cfg, project: Project | None = None) -> None:

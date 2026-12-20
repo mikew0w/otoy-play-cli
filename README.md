@@ -6,11 +6,13 @@ Turn a video playlist into a ready-to-link **Yoto Make Your Own (MYO)** playlist
 2. **Art**: the video is scanned for good-looking frames to build a **card cover**, and every track gets its own **16×16 pixel-art icon** (an animated GIF by default).
 3. **Publish**: audio, icons, and cover are uploaded with the [Yoto Developer API](https://yoto.dev/), which creates the playlist in your library, ready to link to a MYO card.
 
+Already have the audio? `otoy import` takes a folder of audio files plus one image per track in place of step 1 (see [Local audio and images](#local-audio-and-images)).
+
 You can stop after step 2, review everything in a local preview page, tweak it, and publish when you're happy.
 
 > **Not affiliated with Yoto.** otoy-play is an independent, third-party tool that uses the public Yoto API. It isn't made, endorsed, or supported by Yoto.
 >
-> **AI disclosure.** This project was built with the help of an AI coding assistant. The tool itself uses no AI: covers and icons are cut from your own video frames by simple image statistics. Details: [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md).
+> **AI disclosure.** This project was built with the help of an AI coding assistant. The tool itself uses no AI: covers and icons are cut from your own video frames or images by simple image statistics. Details: [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md).
 
 ---
 
@@ -131,10 +133,32 @@ otoy publish <project> --title "Bedtime Stories"
 Useful details:
 
 - **Titles**: boilerplate repeated across a playlist's titles ("… | Full Episode | Channel Name") is stripped automatically. To rename anything, edit `title` in `work/<project>/manifest.json`; your edits survive re-fetching.
-- **Cover styles**: `collage` (default; the best frames from three different tracks, stacked), `single` (the best frame on a blurred backdrop), `crop` (one frame cropped to portrait). Or use any image: `--cover-image path/to/picture.jpg`. The six best frames are saved in `art/cover-candidates/` for exactly this.
-- **Icons**: `slideshow` (default) is a slow 4-frame animated GIF. `still` is a single PNG. `--icon-colors` changes the palette size.
+- **Cover styles**: `collage` (default for videos; the best frames from three different tracks, stacked), `single` (the best frame on a blurred backdrop), `crop` (one frame cropped to portrait), `grid` (default for imported images; one tile per track). Or use any image: `--cover-image path/to/picture.jpg`. The six best frames are saved in `art/cover-candidates/` for exactly this.
+- **Icons**: `slideshow` (default) is a slow 4-frame animated GIF. `still` is a single PNG. `--icon-colors` changes the palette size; `--icon-zoom 0.8` crops in tighter.
 - **Passing options to yt-dlp**: anything after `--` goes straight to yt-dlp, e.g. `otoy fetch "<url>" -- --limit-rate 2M`.
 - **Re-running is cheap.** Downloads, frames, and uploads are all cached. Publishing again updates the same Yoto playlist and only uploads files that changed.
+
+### Local audio and images
+
+No video needed: point `otoy import` at a folder of audio files (`.wav`, `.flac`, `.mp3`, `.m4a`, `.ogg`, `.aac`) and images (`.jpg`, `.png`), one image per track, both named with a leading track number:
+
+```
+my-album/
+  1.intro.wav      1.intro.jpg
+  2.theme.wav      2.theme.jpg
+  10.finale.wav    10.finale.jpg
+```
+
+```sh
+otoy import path/to/my-album                     # images in another folder: --images path/to/pics
+otoy art my-album
+otoy publish my-album
+```
+
+- Tracks play in number order (2 before 10). The text after the number becomes the title. Files without a number pair by identical name and go last.
+- An image pairs with the audio file that has the same number; the rest of its name doesn't matter. A track with no image gets no icon.
+- Audio is converted to mp3 and the images are copied into `work/<project>/media/`, so the project doesn't depend on the source folder afterwards. Re-run `import` after changing the files; titles you edited in `manifest.json` are kept.
+- The cover defaults to `grid`: every track's image tiled in playlist order. Icons are stills and crop in to 85% of the image (`--icon-zoom 1` to keep the whole picture), since designed tiles usually have a frame or margin.
 
 ## How the art is chosen
 

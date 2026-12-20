@@ -17,7 +17,7 @@ Yes. Most of the code, tests, and documentation were written with **Claude Code*
 
 **No.** When you run otoy-play, it uses no machine-learning models, generative AI, or AI services.
 
-- **Cover images and icons are not AI-generated.** They are cut from frames of your own downloaded videos and chosen by plain, explainable image statistics: sharpness, colourfulness, contrast, and brightness. Icons are made by cropping, shrinking, and reducing colours. Every result traces back to a real frame you can find in `work/<project>/frames/`.
+- **Cover images and icons are not AI-generated.** They are cut from frames of your own downloaded videos, or from images you supply with `otoy import`, and chosen by plain, explainable image statistics: sharpness, colourfulness, contrast, and brightness. Icons are made by cropping, shrinking, and reducing colours. Every result traces back to a real frame in `work/<project>/frames/` or a copy of your image in `work/<project>/media/`.
 - **Titles are not rewritten by AI.** Title cleanup is a simple rule: text segments repeated across many titles in the playlist are removed.
 - **Your media and data are not sent to any AI service.** otoy-play only contacts the site you download from (through yt-dlp) and the Yoto API (when you run `otoy publish`). Nothing is sent anywhere else, and there is no telemetry.
 - **Nothing is used to train AI.** otoy-play does not collect, keep, or use any content or data, including anything from the Yoto API, to train AI models. Yoto's developer guidelines prohibit doing so.
