@@ -115,7 +115,7 @@ def cmd_run(args, cfg) -> None:
     if args.publish:
         cmd_publish(args, cfg, project)
     else:
-        print(f"Review {project.preview_path}, then: otoy publish {project.root.name}")
+        print(f"Review the preview above, then: otoy publish {project.root.name}")
 
 
 def cmd_login(args, cfg) -> None:
