@@ -57,6 +57,8 @@ def publish(project: Project, cfg: Config, *, title: str | None = None, dry_run:
     verb = "Updated" if "cardId" in content else "Created"
     print(f"{verb} playlist {content['title']!r}" + (f" (card {card_id})" if card_id else "")
           + ". Link it to a MYO card from the Yoto app.")
+    if cover and cover.exists():
+        print(f"Cover image (to print for the card): {cover.resolve()}")
 
 
 def build_content(manifest: Manifest, state: dict, title: str | None = None) -> dict:

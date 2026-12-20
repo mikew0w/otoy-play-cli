@@ -95,7 +95,12 @@ def make_art(project: Project, cfg: Config, *, cover_style: str | None = None,
 
     project.save(manifest)
     write_preview(project, manifest)
-    print(f"art written to {project.art_dir}; preview: {project.preview_path}")
+    # Full paths, so the files are easy to open or print straight from the terminal.
+    print("art written:")
+    if manifest.cover:
+        print(f"  cover:   {project.path(manifest.cover).resolve()}")
+    print(f"  icons:   {icon_dir.resolve()}")
+    print(f"  preview: {project.preview_path.resolve()}")
 
 
 def pick_cover_frames(best: list[Frame], n: int) -> list[Frame]:
