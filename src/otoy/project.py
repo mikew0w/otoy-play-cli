@@ -1,8 +1,9 @@
 """A project is one playlist's working folder under work/. Nothing in it is committed.
 
 work/<name>/
-  manifest.json      playlist + track list (written by `otoy fetch`)
-  media/             yt-dlp output: <id>.mkv, <id>.info.json, plus our <id>.mp3
+  manifest.json      playlist + track list (written by `otoy fetch` or `otoy import`)
+  media/             yt-dlp output: <id>.mkv, <id>.info.json, plus our <id>.mp3;
+                     for `otoy import`, <id>.mp3 and a copy of the track's image
   frames/<id>/       candidate stills pulled from each video
   art/               cover.jpg, cover-candidates/, icons/<id>.gif
   preview.html       local preview of the generated art
@@ -27,6 +28,7 @@ class Track:
     video: str | None  # path relative to the project dir
     audio: str | None
     icon: str | None = None  # set by the art step
+    image: str | None = None  # imported track image; the art step uses it when there is no video
 
 
 @dataclass
@@ -59,7 +61,7 @@ class Project:
         if not (path / "manifest.json").exists():
             path = work_dir / ref
         if not (path / "manifest.json").exists():
-            raise SystemExit(f"No project at {ref!r} (looked for manifest.json). Run `otoy fetch` first.")
+            raise SystemExit(f"No project at {ref!r} (looked for manifest.json). Run `otoy fetch` or `otoy import` first.")
         return cls(path)
 
     def path(self, rel: str | None) -> Path | None:
